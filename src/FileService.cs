@@ -731,6 +731,55 @@ namespace SwiftFinder
             }
         }
 
+        // ============================================================
+        // Create Native Windows Desktop Shortcut (.lnk) via WScript.Shell
+        // ============================================================
+        public static string CreateDesktopShortcut(string targetPath, string customName, string description)
+        {
+            string desktop = NativeWin32.GetKnownFolderPath(NativeWin32.FOLDERID_Desktop)
+                             ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            if (string.IsNullOrEmpty(desktop) || !Directory.Exists(desktop))
+            {
+                throw new DirectoryNotFoundException("바탕 화면 폴더를 찾을 수 없습니다.");
+            }
+
+            string baseName = customName;
+            if (string.IsNullOrWhiteSpace(baseName))
+            {
+                bool isDir = Directory.Exists(targetPath);
+                baseName = isDir
+                    ? Path.GetFileName(targetPath.TrimEnd('\\'))
+                    : Path.GetFileNameWithoutExtension(targetPath);
+                if (string.IsNullOrWhiteSpace(baseName)) baseName = "바로 가기";
+                baseName += " - 바로 가기";
+            }
+
+            string lnkPath = GetUniquePath(Path.Combine(desktop, baseName + ".lnk"), false);
+
+            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+            object shell = Activator.CreateInstance(shellType);
+            object shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnkPath });
+            Type scType = shortcut.GetType();
+            scType.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath });
+
+            string workDir = Directory.Exists(targetPath) ? targetPath : Path.GetDirectoryName(targetPath);
+            if (!string.IsNullOrEmpty(workDir))
+            {
+                scType.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { workDir });
+            }
+            if (!string.IsNullOrEmpty(description))
+            {
+                scType.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { description });
+            }
+            if (File.Exists(targetPath) && targetPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                scType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath + ",0" });
+            }
+
+            scType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
+            return lnkPath;
+        }
+
         private static string GetSettingsPath()
         {
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SwiftFinder");

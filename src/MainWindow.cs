@@ -845,6 +845,10 @@ namespace SwiftFinder
             terminalBtn.Click += delegate { OpenTerminalAtCurrent(); };
             stack.Children.Add(terminalBtn);
 
+            Button shortcutSelfBtn = CreateSimpleSidebarAction("바탕화면에 바로가기 만들기", "desktop");
+            shortcutSelfBtn.Click += delegate { CreateSelfDesktopShortcut(); };
+            stack.Children.Add(shortcutSelfBtn);
+
             sv.Content = stack;
             sb.Child = sv;
             return sb;
@@ -2062,6 +2066,7 @@ namespace SwiftFinder
             cmds.Add(new CommandPaletteItem { Title = "숨김 파일 및 폴더 표시 전환", Subtitle = _settings.ShowHiddenFiles ? "현재 ON" : "현재 OFF", Shortcut = "Ctrl+H", IconKey = "folder", Category = "보기", Execute = delegate { ToggleHiddenFiles(); } });
             cmds.Add(new CommandPaletteItem { Title = "실행 취소 (Undo)", Subtitle = _undoStack.Count > 0 ? _undoStack.Peek().Description : "되돌릴 작업 없음", Shortcut = "Ctrl+Z", IconKey = "undo", Category = "작업", Execute = delegate { PerformUndo(); } });
             cmds.Add(new CommandPaletteItem { Title = "현재 위치에서 터미널 열기", Subtitle = "PowerShell 실행", Shortcut = "", IconKey = "terminal", Category = "도구", Execute = delegate { OpenTerminalAtCurrent(); } });
+            cmds.Add(new CommandPaletteItem { Title = "바탕화면에 SwiftFinder 바로가기 만들기", Subtitle = "바탕 화면에 앱 아이콘 생성", Shortcut = "", IconKey = "desktop", Category = "도구", Execute = delegate { CreateSelfDesktopShortcut(); } });
 
             // Recent Folders
             foreach (string rec in _settings.RecentFolders)
@@ -3367,6 +3372,39 @@ namespace SwiftFinder
             else ShowToast("이미 즐겨찾기에 고정되어 있어요");
         }
 
+        private void CreateDesktopShortcutForItems(List<FileItem> items)
+        {
+            if (items == null || items.Count == 0) return;
+            int created = 0;
+            try
+            {
+                foreach (FileItem fi in items)
+                {
+                    if (PortableDeviceService.IsMtpPath(fi.FullPath)) continue;
+                    FileService.CreateDesktopShortcut(fi.FullPath, null, fi.Name);
+                    created++;
+                }
+                if (created > 0)
+                {
+                    ShowToast(created == 1
+                        ? "바탕화면에 바로가기를 만들었어요"
+                        : string.Format("바탕화면에 바로가기 {0}개를 만들었어요", created));
+                }
+            }
+            catch (Exception ex) { ShowToast("바로가기 생성 실패: " + ex.Message); }
+        }
+
+        private void CreateSelfDesktopShortcut()
+        {
+            try
+            {
+                string exePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                FileService.CreateDesktopShortcut(exePath, "SwiftFinder", "SwiftFinder - 초경량 네이티브 Windows 파일 탐색기");
+                ShowToast("바탕화면에 SwiftFinder 바로가기를 만들었어요");
+            }
+            catch (Exception ex) { ShowToast("바로가기 생성 실패: " + ex.Message); }
+        }
+
         private void OpenTerminalAtCurrent()
         {
             if (_activeTab == null || !Directory.Exists(_activeTab.CurrentPath)) return;
@@ -3444,12 +3482,14 @@ namespace SwiftFinder
                 if (sel.Count == 1)
                 {
                     AddMenuItem(cm, "이름 바꾸기", "F2", delegate { PromptRenameSelected(); });
+                    AddMenuItem(cm, "바탕화면에 바로가기 만들기", "", delegate { CreateDesktopShortcutForItems(sel); });
                     AddMenuItem(cm, "경로 복사", "", delegate { Clipboard.SetText(first.FullPath); ShowToast("경로를 복사했어요"); });
                     AddMenuItem(cm, "속성", "Alt+Enter", delegate { ShowNativeProperties(first.FullPath); });
                 }
                 else
                 {
                     AddMenuItem(cm, string.Format("일괄 이름 바꾸기 ({0}개)", sel.Count), "F2", delegate { PromptBatchRename(sel); });
+                    AddMenuItem(cm, "바탕화면에 바로가기 만들기", "", delegate { CreateDesktopShortcutForItems(sel); });
                 }
 
                 cm.Items.Add(new Separator());
