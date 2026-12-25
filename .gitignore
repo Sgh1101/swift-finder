@@ -1,0 +1,14 @@
+# Build output (distributed via GitHub Releases)
+SwiftFinder.exe
+*.pdb
+*.tmp
+*.idx
+*.log
+
+# IDE / OS
+.vs/
+.vscode/
+bin/
+obj/
+Thumbs.db
+desktop.ini

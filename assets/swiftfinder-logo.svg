@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Apple + Toss Signature Blue Gradient -->
+    <linearGradient id="bgGrad" x1="15%" y1="6%" x2="88%" y2="94%">
+      <stop offset="0%" stop-color="#60C8FF"/>
+      <stop offset="46%" stop-color="#3182F6"/>
+      <stop offset="100%" stop-color="#1759DB"/>
+    </linearGradient>
+
+    <!-- Soft top ambient specular light -->
+    <radialGradient id="topGlow" cx="35%" cy="18%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Rim highlight -->
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0B2E7A" stop-opacity="0.22"/>
+    </linearGradient>
+
+    <!-- Folder back glass -->
+    <linearGradient id="folderBack" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#DCEBFF" stop-opacity="0.42"/>
+    </linearGradient>
+
+    <!-- Front tactile folder body -->
+    <linearGradient id="folderFront" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="72%" stop-color="#F4F9FF"/>
+      <stop offset="100%" stop-color="#E3F0FF"/>
+    </linearGradient>
+
+    <!-- Swift chevron mark -->
+    <linearGradient id="swiftMark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4AA8FF"/>
+      <stop offset="55%" stop-color="#3182F6"/>
+      <stop offset="100%" stop-color="#1B64DA"/>
+    </linearGradient>
+
+    <filter id="iconShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#0C2A6E" flood-opacity="0.24"/>
+    </filter>
+
+    <filter id="folderShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#0D358C" flood-opacity="0.26"/>
+    </filter>
+  </defs>
+
+  <!-- True Apple-style Squircle Container -->
+  <g filter="url(#iconShadow)">
+    <path d="M512,64 C770,64 854,64 907,117 C960,170 960,254 960,512 C960,770 960,854 907,907 C854,960 770,960 512,960 C254,960 170,960 117,907 C64,854 64,770 64,512 C64,254 64,170 117,117 C170,64 254,64 512,64 Z"
+          fill="url(#bgGrad)"/>
+    <path d="M512,64 C770,64 854,64 907,117 C960,170 960,254 960,512 C960,770 960,854 907,907 C854,960 770,960 512,960 C254,960 170,960 117,907 C64,854 64,770 64,512 C64,254 64,170 117,117 C170,64 254,64 512,64 Z"
+          fill="url(#topGlow)"/>
+    <path d="M512,68 C768,68 851,68 903,121 C956,173 956,256 956,512 C956,768 956,851 903,903 C851,956 768,956 512,956 C256,956 173,956 121,903 C68,851 68,768 68,512 C68,256 68,173 121,121 C173,68 256,68 512,68 Z"
+          fill="none" stroke="url(#rimGrad)" stroke-width="6"/>
+  </g>
+
+  <!-- Layered Frosted Glass Back Folder Tab -->
+  <path d="M224,332 C224,284 260,250 308,250 L438,250 C468,250 492,264 510,288 L544,330 L720,330 C768,330 800,364 800,412 L800,490 L224,490 Z"
+        fill="url(#folderBack)"/>
+
+  <!-- Tactile Paper Sheet Accent Peeking Inside -->
+  <rect x="266" y="346" width="492" height="120" rx="28" fill="#FFFFFF" fill-opacity="0.72"/>
+
+  <!-- Main Front Tactile Folder Body -->
+  <g filter="url(#folderShadow)">
+    <path d="M224,424 C224,386 254,358 292,358 L732,358 C770,358 800,386 800,424 L800,694 C800,742 762,780 714,780 L310,780 C262,780 224,742 224,694 Z"
+          fill="url(#folderFront)"/>
+    <!-- Top inner specular bevel -->
+    <path d="M262,366 L762,366" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.95"/>
+  </g>
+
+  <!-- Signature "Swift" Aerodynamic Forward Speed Chevron -->
+  <g>
+    <!-- Primary bold swift wing -->
+    <path d="M474,474 L596,568 L474,662"
+          fill="none" stroke="url(#swiftMark)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Subtle trailing speed echo line -->
+    <path d="M390,502 L476,568 L390,634"
+          fill="none" stroke="#3182F6" stroke-opacity="0.34" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
