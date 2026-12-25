@@ -10,6 +10,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Sgh1101/swift-finder/releases/latest/download/SwiftFinder.exe">
+    <img src="https://img.shields.io/badge/Windows%20%EB%B0%94%EB%A1%9C%20%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-SwiftFinder.exe%20(362KB)-3182F6?style=for-the-badge&logo=windows&logoColor=white" alt="Download SwiftFinder.exe" />
+  </a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-3182F6?style=flat-square" alt="Windows" />
   <img src="https://img.shields.io/badge/Binary-~362%20KB%20Single%20EXE-00C471?style=flat-square" alt="Binary Size" />
   <img src="https://img.shields.io/badge/Dependencies-Zero%20(Native%20Win32%20%2B%20WPF)-4E5968?style=flat-square" alt="Zero Dependencies" />
@@ -20,7 +26,7 @@
 
 ## 다운로드 및 실행
 
-[Releases 페이지](https://github.com/Sgh1101/swift-finder/releases/latest)에서 `SwiftFinder.exe`를 내려받아 별도 설치 없이 바로 실행할 수 있습니다. (Windows 10/11 기본 내장 .NET 4.8만 사용하므로 외부 런타임이 전혀 필요 없습니다.)
+위 **Windows 바로 다운로드** 버튼을 누르면 `SwiftFinder.exe`가 즉시 다운로드되며, 별도 설치 없이 바로 실행할 수 있습니다. (Windows 10/11 기본 내장 .NET 4.8만 사용하므로 외부 런타임이 전혀 필요 없습니다.)
 
 ---
 
