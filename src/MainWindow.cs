@@ -1263,7 +1263,7 @@ namespace SwiftFinder
             _categoryFilter = filter;
             UpdateFilterChipVisuals();
             ApplyFilterToVisibleItems();
-            if (_viewMode == ViewMode.Grid) LoadVisibleThumbnailsAsync();
+            LoadVisibleThumbnailsAsync();
         }
 
         private void UpdateFilterChipVisuals()
@@ -2628,7 +2628,7 @@ namespace SwiftFinder
             UpdateStatusBarSelection();
             UpdateInspector();
 
-            if (_viewMode == ViewMode.Grid) LoadVisibleThumbnailsAsync();
+            LoadVisibleThumbnailsAsync();
         }
 
         private void ApplyFilterToVisibleItems()
@@ -3727,6 +3727,26 @@ namespace SwiftFinder
             if (_thumbCts != null) _thumbCts.Cancel();
             _thumbCts = new CancellationTokenSource();
             CancellationToken ct = _thumbCts.Token;
+
+            // 1. Load real native Windows app icons for .lnk, .exe, .url, .ico, .msi (both List & Grid view!)
+            List<FileItem> shellItems = _visibleItems
+                .Where(delegate(FileItem f) { return IconFactory.NeedsNativeShellIcon(f); })
+                .Take(200).ToList();
+
+            foreach (FileItem fi in shellItems)
+            {
+                if (ct.IsCancellationRequested) break;
+                BitmapSource shIcon = await IconFactory.LoadShellIconAsync(fi.FullPath);
+                if (ct.IsCancellationRequested) break;
+                if (shIcon != null)
+                {
+                    fi.Icon = shIcon;
+                    if (_viewMode == ViewMode.Grid) fi.Thumbnail = shIcon;
+                }
+            }
+
+            // 2. Load image thumbnails in Grid View
+            if (_viewMode != ViewMode.Grid) return;
 
             List<FileItem> imageItems = _visibleItems
                 .Where(delegate(FileItem f) { return !f.IsDirectory && f.Thumbnail == null && FileService.IsPreviewableImage(f.Extension); })

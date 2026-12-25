@@ -16,6 +16,9 @@ namespace SwiftFinder
         private static readonly object ThumbLock = new object();
         private const int MaxThumbCache = 240;
 
+        private static readonly Dictionary<string, BitmapSource> ShellIconCache = new Dictionary<string, BitmapSource>(StringComparer.OrdinalIgnoreCase);
+        private static readonly object ShellIconLock = new object();
+
         static IconFactory()
         {
             BuildCategoryIcons();
@@ -186,6 +189,60 @@ namespace SwiftFinder
                 case "sparkle": return "M12,2 L14.2,9.8 L22,12 L14.2,14.2 L12,22 L9.8,14.2 L2,12 L9.8,9.8 Z";
                 default: return "M12,12 A2,2 0 1 1 12,8 A2,2 0 1 1 12,12";
             }
+        }
+
+        public static bool NeedsNativeShellIcon(FileItem item)
+        {
+            if (item == null || item.IsDirectory || string.IsNullOrEmpty(item.Extension)) return false;
+            string ext = item.Extension;
+            return ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase) ||
+                   ext.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
+                   ext.Equals(".url", StringComparison.OrdinalIgnoreCase) ||
+                   ext.Equals(".ico", StringComparison.OrdinalIgnoreCase) ||
+                   ext.Equals(".msi", StringComparison.OrdinalIgnoreCase) ||
+                   ext.Equals(".appref-ms", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static Task<BitmapSource> LoadShellIconAsync(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return Task.FromResult((BitmapSource)null);
+            lock (ShellIconLock)
+            {
+                BitmapSource cached;
+                if (ShellIconCache.TryGetValue(path, out cached)) return Task.FromResult(cached);
+            }
+
+            return Task.Run(delegate
+            {
+                IntPtr hIcon = IntPtr.Zero;
+                try
+                {
+                    if (!File.Exists(path)) return (BitmapSource)null;
+                    hIcon = NativeWin32.ExtractHighResShellHIcon(path);
+                    if (hIcon == IntPtr.Zero) return (BitmapSource)null;
+
+                    BitmapSource bmp = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(
+                        hIcon,
+                        Int32Rect.Empty,
+                        BitmapSizeOptions.FromEmptyOptions());
+                    bmp.Freeze();
+
+                    lock (ShellIconLock)
+                    {
+                        if (ShellIconCache.Count > 500) ShellIconCache.Clear();
+                        ShellIconCache[path] = bmp;
+                    }
+                    return bmp;
+                }
+                catch
+                {
+                    return (BitmapSource)null;
+                }
+                finally
+                {
+                    if (hIcon != IntPtr.Zero) NativeWin32.DestroyIcon(hIcon);
+                }
+            });
         }
 
         public static Task<BitmapSource> LoadThumbnailAsync(string path, int decodeWidth)
