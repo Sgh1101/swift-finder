@@ -15,9 +15,13 @@ namespace SwiftFinder
             app.InitializeStylesAndTheme();
 
             string initialPath = null;
-            if (args != null && args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            if (args != null && args.Length > 0)
             {
                 string candidate = args[0].Trim('"');
+                if (!Directory.Exists(candidate) && !File.Exists(candidate) && args.Length > 1)
+                {
+                    candidate = string.Join(" ", args).Trim('"');
+                }
                 if (Directory.Exists(candidate)) initialPath = candidate;
                 else if (File.Exists(candidate)) initialPath = Path.GetDirectoryName(candidate);
             }

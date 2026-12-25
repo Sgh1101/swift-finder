@@ -733,8 +733,9 @@ namespace SwiftFinder
 
         // ============================================================
         // Create Native Windows Desktop Shortcut (.lnk) via WScript.Shell
+        // When target is a folder & openInSwiftFinder=true, launches SwiftFinder directly!
         // ============================================================
-        public static string CreateDesktopShortcut(string targetPath, string customName, string description)
+        public static string CreateDesktopShortcut(string targetPath, string customName, string description, bool openInSwiftFinder)
         {
             string desktop = NativeWin32.GetKnownFolderPath(NativeWin32.FOLDERID_Desktop)
                              ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
@@ -743,15 +744,15 @@ namespace SwiftFinder
                 throw new DirectoryNotFoundException("바탕 화면 폴더를 찾을 수 없습니다.");
             }
 
+            bool isDir = Directory.Exists(targetPath);
             string baseName = customName;
             if (string.IsNullOrWhiteSpace(baseName))
             {
-                bool isDir = Directory.Exists(targetPath);
                 baseName = isDir
                     ? Path.GetFileName(targetPath.TrimEnd('\\'))
                     : Path.GetFileNameWithoutExtension(targetPath);
                 if (string.IsNullOrWhiteSpace(baseName)) baseName = "바로 가기";
-                baseName += " - 바로 가기";
+                if (!isDir) baseName += " - 바로 가기";
             }
 
             string lnkPath = GetUniquePath(Path.Combine(desktop, baseName + ".lnk"), false);
@@ -760,20 +761,32 @@ namespace SwiftFinder
             object shell = Activator.CreateInstance(shellType);
             object shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnkPath });
             Type scType = shortcut.GetType();
-            scType.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath });
 
-            string workDir = Directory.Exists(targetPath) ? targetPath : Path.GetDirectoryName(targetPath);
-            if (!string.IsNullOrEmpty(workDir))
+            if (openInSwiftFinder && isDir)
             {
-                scType.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { workDir });
+                string exePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                scType.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { exePath });
+                scType.InvokeMember("Arguments", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { "\"" + targetPath + "\"" });
+                scType.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { Path.GetDirectoryName(exePath) });
+                scType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { exePath + ",0" });
+                scType.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { "SwiftFinder로 열기: " + targetPath });
             }
-            if (!string.IsNullOrEmpty(description))
+            else
             {
-                scType.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { description });
-            }
-            if (File.Exists(targetPath) && targetPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            {
-                scType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath + ",0" });
+                scType.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath });
+                string workDir = isDir ? targetPath : Path.GetDirectoryName(targetPath);
+                if (!string.IsNullOrEmpty(workDir))
+                {
+                    scType.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { workDir });
+                }
+                if (!string.IsNullOrEmpty(description))
+                {
+                    scType.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { description });
+                }
+                if (File.Exists(targetPath) && targetPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    scType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath + ",0" });
+                }
             }
 
             scType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);

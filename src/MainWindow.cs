@@ -3376,19 +3376,21 @@ namespace SwiftFinder
         {
             if (items == null || items.Count == 0) return;
             int created = 0;
+            bool hasDir = false;
             try
             {
                 foreach (FileItem fi in items)
                 {
                     if (PortableDeviceService.IsMtpPath(fi.FullPath)) continue;
-                    FileService.CreateDesktopShortcut(fi.FullPath, null, fi.Name);
+                    if (fi.IsDirectory) hasDir = true;
+                    FileService.CreateDesktopShortcut(fi.FullPath, null, fi.Name, fi.IsDirectory);
                     created++;
                 }
                 if (created > 0)
                 {
-                    ShowToast(created == 1
-                        ? "바탕화면에 바로가기를 만들었어요"
-                        : string.Format("바탕화면에 바로가기 {0}개를 만들었어요", created));
+                    ShowToast(hasDir
+                        ? (created == 1 ? "SwiftFinder로 열리는 바탕화면 바로가기를 만들었어요" : string.Format("바탕화면에 바로가기 {0}개를 만들었어요 (폴더는 SwiftFinder로 열림)", created))
+                        : (created == 1 ? "바탕화면에 바로가기를 만들었어요" : string.Format("바탕화면에 바로가기 {0}개를 만들었어요", created)));
                 }
             }
             catch (Exception ex) { ShowToast("바로가기 생성 실패: " + ex.Message); }
@@ -3399,7 +3401,7 @@ namespace SwiftFinder
             try
             {
                 string exePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
-                FileService.CreateDesktopShortcut(exePath, "SwiftFinder", "SwiftFinder - 초경량 네이티브 Windows 파일 탐색기");
+                FileService.CreateDesktopShortcut(exePath, "SwiftFinder", "SwiftFinder - 초경량 네이티브 Windows 파일 탐색기", false);
                 ShowToast("바탕화면에 SwiftFinder 바로가기를 만들었어요");
             }
             catch (Exception ex) { ShowToast("바로가기 생성 실패: " + ex.Message); }
@@ -3482,14 +3484,14 @@ namespace SwiftFinder
                 if (sel.Count == 1)
                 {
                     AddMenuItem(cm, "이름 바꾸기", "F2", delegate { PromptRenameSelected(); });
-                    AddMenuItem(cm, "바탕화면에 바로가기 만들기", "", delegate { CreateDesktopShortcutForItems(sel); });
+                    AddMenuItem(cm, first.IsDirectory ? "바탕화면에 바로가기 (SwiftFinder로 열기)" : "바탕화면에 바로가기 만들기", "", delegate { CreateDesktopShortcutForItems(sel); });
                     AddMenuItem(cm, "경로 복사", "", delegate { Clipboard.SetText(first.FullPath); ShowToast("경로를 복사했어요"); });
                     AddMenuItem(cm, "속성", "Alt+Enter", delegate { ShowNativeProperties(first.FullPath); });
                 }
                 else
                 {
                     AddMenuItem(cm, string.Format("일괄 이름 바꾸기 ({0}개)", sel.Count), "F2", delegate { PromptBatchRename(sel); });
-                    AddMenuItem(cm, "바탕화면에 바로가기 만들기", "", delegate { CreateDesktopShortcutForItems(sel); });
+                    AddMenuItem(cm, "바탕화면에 바로가기 (폴더는 SwiftFinder로 열기)", "", delegate { CreateDesktopShortcutForItems(sel); });
                 }
 
                 cm.Items.Add(new Separator());
@@ -3509,6 +3511,18 @@ namespace SwiftFinder
                 AddMenuItem(cm, "커맨드 팔레트 열기", "Ctrl+K", delegate { OpenCommandPalette(); });
                 AddMenuItem(cm, "듀얼 페인 분할 보기", "Ctrl+Shift+D", delegate { ToggleDualPane(); });
                 AddMenuItem(cm, "현재 폴더 고정하기", "", delegate { if (_activeTab != null) PinFolderToSidebar(_activeTab.CurrentPath); });
+                AddMenuItem(cm, "현재 폴더 바탕화면에 바로가기 (SwiftFinder로 열기)", "", delegate
+                {
+                    if (_activeTab != null && !PortableDeviceService.IsMtpPath(_activeTab.CurrentPath))
+                    {
+                        try
+                        {
+                            FileService.CreateDesktopShortcut(_activeTab.CurrentPath, null, _activeTab.Title, true);
+                            ShowToast("SwiftFinder로 열리는 바탕화면 바로가기를 만들었어요");
+                        }
+                        catch (Exception ex) { ShowToast("바로가기 생성 실패: " + ex.Message); }
+                    }
+                });
                 AddMenuItem(cm, "터미널에서 열기", "", delegate { OpenTerminalAtCurrent(); });
                 AddMenuItem(cm, "기본 Windows 탐색기에서 열기", "", delegate { if (_activeTab != null) Process.Start("explorer.exe", _activeTab.CurrentPath); });
                 AddMenuItem(cm, "새로 고침", "F5", delegate { ReloadCurrentDirectory(true); });
