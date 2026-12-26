@@ -26,12 +26,13 @@ namespace SwiftFinder
 
             if (!darkMode)
             {
+                // Windows 11 Fluent Light Mica + Toss Blue Clarity
                 SetBrush(resources, "BgCanvas", "#FFFFFF");
-                SetBrush(resources, "BgSidebar", "#F6F7F9");
-                SetBrush(resources, "BgToolbar", "#FAFBFC");
-                SetBrush(resources, "BgInspector", "#FAFBFC");
+                SetBrush(resources, "BgSidebar", "#F3F4F6");
+                SetBrush(resources, "BgToolbar", "#F8F9FB");
+                SetBrush(resources, "BgInspector", "#F8F9FB");
                 SetBrush(resources, "BgCard", "#FFFFFF");
-                SetBrush(resources, "BgCardSubtle", "#F2F4F6");
+                SetBrush(resources, "BgCardSubtle", "#EFEFF2");
 
                 SetBrush(resources, "BgHover", "#EFF2F6");
                 SetBrush(resources, "BgPressed", "#E5E8EB");
@@ -68,12 +69,13 @@ namespace SwiftFinder
             }
             else
             {
-                SetBrush(resources, "BgCanvas", "#17171C");
-                SetBrush(resources, "BgSidebar", "#1D1D24");
-                SetBrush(resources, "BgToolbar", "#1B1B22");
-                SetBrush(resources, "BgInspector", "#1B1B22");
-                SetBrush(resources, "BgCard", "#23232C");
-                SetBrush(resources, "BgCardSubtle", "#262630");
+                // Windows 11 Fluent Dark Mica + Toss Dark Clarity
+                SetBrush(resources, "BgCanvas", "#19191C");
+                SetBrush(resources, "BgSidebar", "#202024");
+                SetBrush(resources, "BgToolbar", "#202024");
+                SetBrush(resources, "BgInspector", "#1E1E22");
+                SetBrush(resources, "BgCard", "#27272C");
+                SetBrush(resources, "BgCardSubtle", "#2B2B31");
 
                 SetBrush(resources, "BgHover", "#2A2A35");
                 SetBrush(resources, "BgPressed", "#333340");

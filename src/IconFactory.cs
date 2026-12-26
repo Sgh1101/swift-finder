@@ -93,20 +93,33 @@ namespace SwiftFinder
 
         private static ImageSource CreateMacTossFolderIcon()
         {
+            // Windows 11 Fluent Warm-Gold Folder with crisp Toss geometry
             DrawingGroup group = new DrawingGroup();
-            LinearGradientBrush backGrad = new LinearGradientBrush(Hex("#58A6FF"), Hex("#2D7AF6"), 90);
+
+            // Back folder tab (rich warm amber-gold)
+            LinearGradientBrush backGrad = new LinearGradientBrush(Hex("#E9A825"), Hex("#D18D10"), 90);
             backGrad.Freeze();
-            Geometry backGeom = Geometry.Parse("M2,6.5 C2,4.8 3.3,3.5 5,3.5 L9.4,3.5 C10.4,3.5 11.2,4 11.8,4.8 L12.8,6.2 L19.5,6.2 C21,6.2 22,7.3 22,8.8 L22,10 L2,10 Z");
+            Geometry backGeom = Geometry.Parse("M2,6.2 C2,4.6 3.3,3.5 4.9,3.5 L9.3,3.5 C10.3,3.5 11.1,4 11.7,4.8 L12.7,6.1 L19.5,6.1 C21,6.1 22,7.2 22,8.7 L22,10.5 L2,10.5 Z");
             group.Children.Add(new GeometryDrawing(backGrad, null, backGeom));
 
-            LinearGradientBrush frontGrad = new LinearGradientBrush(Hex("#6EC3FF"), Hex("#3182F6"), 90);
-            frontGrad.Freeze();
-            Geometry frontGeom = Geometry.Parse("M2,8.5 C2,7.4 2.9,6.5 4,6.5 L20,6.5 C21.1,6.5 22,7.4 22,8.5 L22,18.2 C22,19.7 20.8,20.8 19.3,20.8 L4.7,20.8 C3.2,20.8 2,19.7 2,18.2 Z");
-            group.Children.Add(new GeometryDrawing(frontGrad, null, frontGeom));
+            // Subtle white paper edge peeking inside (Windows 11 Fluent folder signature)
+            SolidColorBrush paperEdge = new SolidColorBrush(Color.FromArgb(215, 255, 255, 255));
+            paperEdge.Freeze();
+            group.Children.Add(new GeometryDrawing(paperEdge, null, new RectangleGeometry(new Rect(3.8, 6.9, 16.4, 2.0), 0.9, 0.9)));
 
-            Pen highlightPen = new Pen(new SolidColorBrush(Color.FromArgb(95, 255, 255, 255)), 0.8);
+            // Front folder body (Windows 11 iconic warm sunny gold gradient)
+            LinearGradientBrush frontGrad = new LinearGradientBrush(Hex("#FFE17D"), Hex("#F4B624"), 90);
+            frontGrad.Freeze();
+            Pen subtleBorder = new Pen(new SolidColorBrush(Color.FromArgb(65, 180, 115, 10)), 0.55);
+            subtleBorder.Freeze();
+            Geometry frontGeom = Geometry.Parse("M2,8.8 C2,7.8 2.8,7.1 3.8,7.1 L20.2,7.1 C21.2,7.1 22,7.8 22,8.8 L22,18.3 C22,19.7 20.8,20.8 19.4,20.8 L4.6,20.8 C3.2,20.8 2,19.7 2,18.3 Z");
+            group.Children.Add(new GeometryDrawing(frontGrad, subtleBorder, frontGeom));
+
+            // Crisp top specular bevel
+            Pen highlightPen = new Pen(new SolidColorBrush(Color.FromArgb(145, 255, 255, 255)), 0.8);
             highlightPen.Freeze();
-            group.Children.Add(new GeometryDrawing(null, highlightPen, Geometry.Parse("M3.5,7.2 L20.5,7.2")));
+            group.Children.Add(new GeometryDrawing(null, highlightPen, Geometry.Parse("M3.4,7.7 L20.6,7.7")));
+
             group.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 24, 24))));
 
             DrawingImage img = new DrawingImage(group);
@@ -187,6 +200,9 @@ namespace SwiftFinder
                 case "bolt": return "M13,2 L4,14 L11,14 L10,22 L20,10 L13,10 Z";
                 case "chart": return "M4,19 L20,19 M7,16 L7,10 M12,16 L12,5 M17,16 L17,8";
                 case "sparkle": return "M12,2 L14.2,9.8 L22,12 L14.2,14.2 L12,22 L9.8,14.2 L2,12 L9.8,9.8 Z";
+                case "pc": return "M3,5 C3,4.2 3.7,3.5 4.5,3.5 L19.5,3.5 C20.3,3.5 21,4.2 21,5 L21,15 C21,15.8 20.3,16.5 19.5,16.5 L4.5,16.5 C3.7,16.5 3,15.8 3,15 Z M8,20.5 L16,20.5 M12,16.5 L12,20.5 M6.5,8 L10.5,8 M6.5,11 L9,11";
+                case "cut": return "M6,7 A2.2,2.2 0 1 1 6,11.4 A2.2,2.2 0 1 1 6,7 M6,13.6 A2.2,2.2 0 1 1 6,18 A2.2,2.2 0 1 1 6,13.6 M8,9.8 L19,16 M8,15.2 L19,9";
+                case "paste": return "M8,4 L16,4 L16,7 L8,7 Z M6,6 L5,6 C4.4,6 4,6.4 4,7 L4,19 C4,19.6 4.4,20 5,20 L19,20 C19.6,20 20,19.6 20,19 L20,7 C20,6.4 19.6,6 19,6 L18,6";
                 default: return "M12,12 A2,2 0 1 1 12,8 A2,2 0 1 1 12,12";
             }
         }

@@ -203,7 +203,7 @@ namespace SwiftFinder
 
         private static string ComputeTitle(string path)
         {
-            if (string.IsNullOrEmpty(path)) return "내 PC";
+            if (string.IsNullOrEmpty(path) || path == "__THIS_PC__") return "내 PC";
             if (PortableDeviceService.IsMtpPath(path)) return PortableDeviceService.GetFriendlyName(path);
             string trimmed = path.TrimEnd('\\');
             if (trimmed.Length == 2 && trimmed[1] == ':') return trimmed + "\\";

@@ -97,6 +97,17 @@ namespace SwiftFinder
         private TextBlock _secondaryPathTitle;
         private ListBox _secondaryListBox;
 
+        private const string THIS_PC_PATH = "__THIS_PC__";
+
+        private Button _cmdCutBtn;
+        private Button _cmdCopyBtn;
+        private Button _cmdPasteBtn;
+        private Button _cmdRenameBtn;
+        private Button _cmdDeleteBtn;
+        private Button _thisPcSidebarBtn;
+        private ScrollViewer _thisPcOverlay;
+        private StackPanel _thisPcContent;
+
         private Border _columnHeaderBorder;
         private TextBlock _hdrNameSort;
         private TextBlock _hdrDateSort;
@@ -341,16 +352,21 @@ namespace SwiftFinder
             _rootOuterBorder.SetResourceReference(Border.BackgroundProperty, "BgCanvas");
 
             Grid rootGrid = new Grid();
-            rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(42) }); // Row 0: Titlebar + Multi-Tab Bar
-            rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(50) }); // Row 1: Unified Toolbar
-            rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Row 2: Split Body
-            rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(30) }); // Row 3: Status Bar
+            rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(40) }); // Row 0: Titlebar + Multi-Tab Bar
+            rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(46) }); // Row 1: Address Bar + Search
+            rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(40) }); // Row 2: Windows 11 Command Bar
+            rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Row 3: Split Body
+            rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(28) }); // Row 4: Status Bar
 
             rootGrid.Children.Add(BuildTitleTabBar());
 
             UIElement toolbar = BuildToolbar();
             Grid.SetRow(toolbar, 1);
             rootGrid.Children.Add(toolbar);
+
+            UIElement commandBar = BuildWindowsCommandBar();
+            Grid.SetRow(commandBar, 2);
+            rootGrid.Children.Add(commandBar);
 
             Grid bodyGrid = new Grid();
             _sidebarCol = new ColumnDefinition { Width = new GridLength(224) };
@@ -371,15 +387,15 @@ namespace SwiftFinder
             Grid.SetColumn(_inspectorBorder, 2);
             bodyGrid.Children.Add(_inspectorBorder);
 
-            Grid.SetRow(bodyGrid, 2);
+            Grid.SetRow(bodyGrid, 3);
             rootGrid.Children.Add(bodyGrid);
 
             UIElement statusBar = BuildStatusBar();
-            Grid.SetRow(statusBar, 3);
+            Grid.SetRow(statusBar, 4);
             rootGrid.Children.Add(statusBar);
 
             _toastBorder = BuildToastOverlay();
-            Grid.SetRowSpan(_toastBorder, 4);
+            Grid.SetRowSpan(_toastBorder, 5);
             rootGrid.Children.Add(_toastBorder);
 
             _rootOuterBorder.Child = rootGrid;
@@ -773,6 +789,136 @@ namespace SwiftFinder
             return toolbar;
         }
 
+        private UIElement BuildWindowsCommandBar()
+        {
+            Border bar = new Border
+            {
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(12, 0, 12, 0)
+            };
+            bar.SetResourceReference(Border.BackgroundProperty, "BgCanvas");
+            bar.SetResourceReference(Border.BorderBrushProperty, "BorderSubtle");
+
+            Grid g = new Grid();
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            StackPanel leftCmds = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+
+            // Windows 11 style "+ 새 폴더" primary pill
+            Button newBtn = CreateCommandPillBtn("newfolder", "새 폴더", "새 폴더 만들기 (Ctrl+Shift+N)", true);
+            newBtn.Click += delegate { PromptNewFolder(); };
+            leftCmds.Children.Add(newBtn);
+
+            leftCmds.Children.Add(CreateVerticalDivider());
+
+            _cmdCutBtn = CreateCommandIconOnlyBtn("cut", "잘라내기 (Ctrl+X)");
+            _cmdCutBtn.Click += delegate { CopyOrCutSelected(true); };
+            leftCmds.Children.Add(_cmdCutBtn);
+
+            _cmdCopyBtn = CreateCommandIconOnlyBtn("copy", "복사 (Ctrl+C)");
+            _cmdCopyBtn.Click += delegate { CopyOrCutSelected(false); };
+            leftCmds.Children.Add(_cmdCopyBtn);
+
+            _cmdPasteBtn = CreateCommandIconOnlyBtn("paste", "붙여넣기 (Ctrl+V)");
+            _cmdPasteBtn.Click += delegate { PasteIntoCurrent(); };
+            leftCmds.Children.Add(_cmdPasteBtn);
+
+            _cmdRenameBtn = CreateCommandIconOnlyBtn("rename", "이름 바꾸기 / 일괄 변경 (F2)");
+            _cmdRenameBtn.Click += delegate { PromptRenameSelected(); };
+            leftCmds.Children.Add(_cmdRenameBtn);
+
+            _cmdDeleteBtn = CreateCommandIconOnlyBtn("trash", "삭제 (Del)");
+            _cmdDeleteBtn.Click += delegate { DeleteSelected(false); };
+            leftCmds.Children.Add(_cmdDeleteBtn);
+
+            leftCmds.Children.Add(CreateVerticalDivider());
+
+            Button boltCmd = CreateCommandPillBtn("bolt", "번개 검색", "전체 PC 번개 검색 (Ctrl+Space)", false);
+            boltCmd.Click += delegate { OpenLightningSearch(); };
+            leftCmds.Children.Add(boltCmd);
+
+            Button chartCmd = CreateCommandPillBtn("chart", "통계 분석", "저장 공간 · 폴더 통계 (Ctrl+Shift+A)", false);
+            chartCmd.Click += delegate { OpenAnalyticsDashboard(); };
+            leftCmds.Children.Add(chartCmd);
+
+            Button orgCmd = CreateCommandPillBtn("sparkle", "스마트 정리", "자동 정리 · 중복 제거 (Ctrl+Shift+O)", false);
+            orgCmd.Click += delegate { OpenSmartOrganizer(); };
+            leftCmds.Children.Add(orgCmd);
+
+            Grid.SetColumn(leftCmds, 0);
+            g.Children.Add(leftCmds);
+
+            StackPanel rightQuick = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            Button sortNameBtn = CreateCommandPillBtn("sort", "정렬", "이름 / 수정일 / 크기 순환 정렬", false);
+            sortNameBtn.Click += delegate
+            {
+                if (_sortField == SortField.Name) SortBy(SortField.Modified);
+                else if (_sortField == SortField.Modified) SortBy(SortField.Size);
+                else SortBy(SortField.Name);
+            };
+            rightQuick.Children.Add(sortNameBtn);
+
+            Grid.SetColumn(rightQuick, 1);
+            g.Children.Add(rightQuick);
+
+            bar.Child = g;
+            return bar;
+        }
+
+        private Button CreateCommandPillBtn(string iconKey, string label, string tooltip, bool accent)
+        {
+            Button btn = new Button
+            {
+                Height = 28,
+                Padding = new Thickness(9, 0, 10, 0),
+                Margin = new Thickness(0, 0, 4, 0),
+                ToolTip = tooltip,
+                Cursor = Cursors.Hand
+            };
+            btn.SetResourceReference(Button.StyleProperty, accent ? "TossSecondaryButton" : "BreadcrumbButton");
+
+            StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            UIElement glyph = CreateGlyph(iconKey, 13.5, null, 1.65);
+            if (accent) ((System.Windows.Shapes.Path)glyph).SetResourceReference(System.Windows.Shapes.Path.StrokeProperty, "AccentBlue");
+            ((FrameworkElement)glyph).Margin = new Thickness(0, 0, 6, 0);
+            ((FrameworkElement)glyph).VerticalAlignment = VerticalAlignment.Center;
+            sp.Children.Add(glyph);
+
+            TextBlock tb = new TextBlock { Text = label, FontSize = 12, FontWeight = accent ? FontWeights.SemiBold : FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, accent ? "TextPrimary" : "TextSecondary");
+            sp.Children.Add(tb);
+
+            btn.Content = sp;
+            return btn;
+        }
+
+        private Button CreateCommandIconOnlyBtn(string iconKey, string tooltip)
+        {
+            Button btn = new Button
+            {
+                Width = 30,
+                Height = 28,
+                Margin = new Thickness(1, 0, 1, 0),
+                ToolTip = tooltip,
+                Content = CreateGlyph(iconKey, 14, null, 1.6)
+            };
+            btn.SetResourceReference(Button.StyleProperty, "ToolbarIconButton");
+            return btn;
+        }
+
+        private void UpdateCommandBarStates()
+        {
+            if (_cmdCopyBtn == null) return;
+            bool hasSel = (_fileListBox != null && _fileListBox.SelectedItems.Count > 0);
+            bool isThisPc = (_activeTab != null && _activeTab.CurrentPath == THIS_PC_PATH);
+            _cmdCutBtn.IsEnabled = hasSel && !isThisPc;
+            _cmdCopyBtn.IsEnabled = hasSel && !isThisPc;
+            _cmdRenameBtn.IsEnabled = hasSel && !isThisPc;
+            _cmdDeleteBtn.IsEnabled = hasSel && !isThisPc;
+            _cmdPasteBtn.IsEnabled = !isThisPc;
+        }
+
         private Border BuildSidebar()
         {
             Border sb = new Border
@@ -790,6 +936,11 @@ namespace SwiftFinder
             };
 
             StackPanel stack = new StackPanel();
+
+            // Windows 11 "내 PC" (This PC) Home button at very top
+            _thisPcSidebarBtn = CreateSidebarLocationButton(new SidebarLocation { Label = "내 PC", Path = THIS_PC_PATH, IconKey = "pc" });
+            _thisPcSidebarBtn.Margin = new Thickness(0, 0, 0, 8);
+            stack.Children.Add(_thisPcSidebarBtn);
 
             stack.Children.Add(CreateSidebarSectionHeader("즐겨찾기"));
             _sidebarFavoritesPanel = new StackPanel { Margin = new Thickness(0, 2, 0, 10) };
@@ -1099,7 +1250,164 @@ namespace SwiftFinder
             Grid.SetRow(_emptyStateOverlay, 3);
             center.Children.Add(_emptyStateOverlay);
 
+            // Windows 11 "내 PC" (This PC) Dashboard View
+            _thisPcOverlay = new ScrollViewer
+            {
+                Visibility = Visibility.Collapsed,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(22, 18, 22, 22)
+            };
+            _thisPcOverlay.SetResourceReference(ScrollViewer.BackgroundProperty, "BgCanvas");
+            _thisPcContent = new StackPanel();
+            _thisPcOverlay.Content = _thisPcContent;
+            Grid.SetRow(_thisPcOverlay, 1);
+            Grid.SetRowSpan(_thisPcOverlay, 3);
+            center.Children.Add(_thisPcOverlay);
+
             return center;
+        }
+
+        private void RenderThisPcView()
+        {
+            _thisPcContent.Children.Clear();
+
+            // 1. Drives Section (Windows 11 Drive Cards)
+            TextBlock drvHdr = new TextBlock { Text = "장치 및 드라이브", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(2, 0, 0, 12) };
+            drvHdr.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+            _thisPcContent.Children.Add(drvHdr);
+
+            WrapPanel drvWrap = new WrapPanel { Margin = new Thickness(0, 0, 0, 22) };
+            foreach (SidebarLocation drv in FileService.GetDriveLocations())
+            {
+                SidebarLocation localDrv = drv;
+                Button card = new Button
+                {
+                    Width = 248,
+                    Height = 84,
+                    Margin = new Thickness(0, 0, 12, 12),
+                    Padding = new Thickness(14, 12, 14, 12),
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    Cursor = Cursors.Hand
+                };
+                card.SetResourceReference(Button.StyleProperty, "TossSecondaryButton");
+
+                Grid cg = new Grid();
+                cg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+                cg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                Border icBox = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(8), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+                icBox.SetResourceReference(Border.BackgroundProperty, "AccentBlueSoft");
+                UIElement dGlyph = CreateGlyph("drive", 16, null, 1.7);
+                ((System.Windows.Shapes.Path)dGlyph).SetResourceReference(System.Windows.Shapes.Path.StrokeProperty, "AccentBlue");
+                icBox.Child = dGlyph;
+                Grid.SetColumn(icBox, 0);
+                cg.Children.Add(icBox);
+
+                StackPanel info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                TextBlock title = new TextBlock { Text = localDrv.Label, FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
+                title.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+                info.Children.Add(title);
+
+                Border trk = new Border { Height = 6, CornerRadius = new CornerRadius(3), ClipToBounds = true, Margin = new Thickness(0, 0, 0, 5) };
+                trk.SetResourceReference(Border.BackgroundProperty, "DriveBarTrack");
+                Grid bg = new Grid();
+                double pct = Math.Max(0.03, Math.Min(1.0, localDrv.UsedRatio));
+                bg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(pct, GridUnitType.Star) });
+                bg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.001, 1.0 - pct), GridUnitType.Star) });
+                Border fill = new Border { CornerRadius = new CornerRadius(3) };
+                fill.SetResourceReference(Border.BackgroundProperty, localDrv.UsedRatio > 0.90 ? "AccentDanger" : (localDrv.UsedRatio > 0.80 ? "AccentWarning" : "AccentBlue"));
+                Grid.SetColumn(fill, 0);
+                bg.Children.Add(fill);
+                trk.Child = bg;
+                info.Children.Add(trk);
+
+                TextBlock sub = new TextBlock { Text = localDrv.Subtitle, FontSize = 11 };
+                sub.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiary");
+                info.Children.Add(sub);
+                Grid.SetColumn(info, 1);
+                cg.Children.Add(info);
+
+                card.Content = cg;
+                card.Click += delegate { NavigateTo(localDrv.Path); };
+                drvWrap.Children.Add(card);
+            }
+
+            // Connected USB Phones right alongside Drives (Windows Explorer This PC style!)
+            foreach (PortableDeviceInfo dev in _connectedDevices)
+            {
+                PortableDeviceInfo localDev = dev;
+                Button dCard = new Button
+                {
+                    Width = 248,
+                    Height = 84,
+                    Margin = new Thickness(0, 0, 12, 12),
+                    Padding = new Thickness(14, 12, 14, 12),
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    Cursor = Cursors.Hand
+                };
+                dCard.SetResourceReference(Button.StyleProperty, "TossSecondaryButton");
+
+                Grid cg = new Grid();
+                cg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+                cg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                Border icBox = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(8), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+                icBox.SetResourceReference(Border.BackgroundProperty, "AccentBlueSoft");
+                UIElement pGlyph = CreateGlyph("phone", 16, null, 1.7);
+                ((System.Windows.Shapes.Path)pGlyph).SetResourceReference(System.Windows.Shapes.Path.StrokeProperty, "AccentSuccess");
+                icBox.Child = pGlyph;
+                Grid.SetColumn(icBox, 0);
+                cg.Children.Add(icBox);
+
+                StackPanel info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                TextBlock title = new TextBlock { Text = localDev.Name, FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
+                title.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+                info.Children.Add(title);
+
+                TextBlock sub = new TextBlock { Text = localDev.TypeLabel + " · USB 연결됨", FontSize = 11.5 };
+                sub.SetResourceReference(TextBlock.ForegroundProperty, "AccentSuccess");
+                info.Children.Add(sub);
+                Grid.SetColumn(info, 1);
+                cg.Children.Add(info);
+
+                dCard.Content = cg;
+                dCard.Click += delegate { NavigateTo(localDev.ShellPath); };
+                drvWrap.Children.Add(dCard);
+            }
+            _thisPcContent.Children.Add(drvWrap);
+
+            // 2. Quick Access Folders Section
+            TextBlock favHdr = new TextBlock { Text = "자주 쓰는 폴더", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(2, 0, 0, 12) };
+            favHdr.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+            _thisPcContent.Children.Add(favHdr);
+
+            WrapPanel favWrap = new WrapPanel();
+            foreach (SidebarLocation fav in FileService.GetFavoriteLocations(_settings.PinnedFolders))
+            {
+                SidebarLocation localFav = fav;
+                Button fCard = new Button
+                {
+                    Width = 172,
+                    Height = 56,
+                    Margin = new Thickness(0, 0, 10, 10),
+                    Padding = new Thickness(12, 8, 12, 8),
+                    HorizontalContentAlignment = HorizontalAlignment.Left,
+                    Cursor = Cursors.Hand
+                };
+                fCard.SetResourceReference(Button.StyleProperty, "TossSecondaryButton");
+
+                StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                sp.Children.Add(new Image { Source = IconFactory.GetCategoryIcon(FileCategory.Folder), Width = 24, Height = 24, Margin = new Thickness(0, 0, 10, 0) });
+                TextBlock fl = new TextBlock { Text = localFav.Label, FontSize = 13, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                fl.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+                sp.Children.Add(fl);
+                fCard.Content = sp;
+                fCard.Click += delegate { NavigateTo(localFav.Path); };
+                favWrap.Children.Add(fCard);
+            }
+            _thisPcContent.Children.Add(favWrap);
         }
 
         private Border BuildSecondaryPane()
@@ -2488,9 +2796,10 @@ namespace SwiftFinder
         {
             if (string.IsNullOrWhiteSpace(path)) return;
             string clean = path.Trim();
-            bool isMtp = PortableDeviceService.IsMtpPath(clean);
+            bool isThisPc = (clean == THIS_PC_PATH);
+            bool isMtp = !isThisPc && PortableDeviceService.IsMtpPath(clean);
 
-            if (!isMtp)
+            if (!isThisPc && !isMtp)
             {
                 if (clean.Length >= 2 && clean[1] == ':') clean = char.ToUpperInvariant(clean[0]) + clean.Substring(1);
                 if (clean.Length == 2 && clean[1] == ':') clean += "\\";
@@ -2577,19 +2886,36 @@ namespace SwiftFinder
         private async void LoadDirectory(string path, bool preserveScroll)
         {
             CancelSearchAndThumbs();
-            bool isMtp = PortableDeviceService.IsMtpPath(path);
+            bool isThisPc = (path == THIS_PC_PATH);
+            bool isMtp = !isThisPc && PortableDeviceService.IsMtpPath(path);
 
             if (_activeTab != null)
             {
-                _activeTab.CurrentPath = path;
-                if (!isMtp) _settings.LastPath = path;
+                _activeTab.CurrentPath = isThisPc ? THIS_PC_PATH : path;
+                if (!isMtp && !isThisPc) _settings.LastPath = path;
             }
-            if (!isMtp) RecordRecentFolder(path);
+            if (!isMtp && !isThisPc) RecordRecentFolder(path);
 
             RenderTabs();
             RenderBreadcrumbs(path);
             UpdateNavigationButtons();
             HighlightActiveSidebarItem(path);
+
+            if (isThisPc)
+            {
+                StopWatching();
+                _allFolderItems = new List<FileItem>();
+                _visibleItems.Clear();
+                _emptyStateOverlay.Visibility = Visibility.Collapsed;
+                RenderThisPcView();
+                _thisPcOverlay.Visibility = Visibility.Visible;
+                _speedBadgeText.Text = "내 PC";
+                UpdateStatusBarSelection();
+                UpdateCommandBarStates();
+                UpdateInspector();
+                return;
+            }
+            _thisPcOverlay.Visibility = Visibility.Collapsed;
 
             if (isMtp)
             {
@@ -2708,6 +3034,15 @@ namespace SwiftFinder
         {
             _breadcrumbPanel.Children.Clear();
             if (string.IsNullOrEmpty(path)) return;
+
+            if (path == THIS_PC_PATH)
+            {
+                Button pcBtn = new Button { Content = "내 PC", FontWeight = FontWeights.SemiBold };
+                pcBtn.SetResourceReference(Button.StyleProperty, "BreadcrumbButton");
+                pcBtn.SetResourceReference(Button.ForegroundProperty, "TextPrimary");
+                _breadcrumbPanel.Children.Add(pcBtn);
+                return;
+            }
 
             if (PortableDeviceService.IsMtpPath(path))
             {
@@ -3002,9 +3337,28 @@ namespace SwiftFinder
                 FocusVisualStyle = null
             };
 
+            // Windows 11 Fluent 3px left vertical accent indicator + content
+            Grid rowGrid = new Grid();
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(6) });
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            Border accentPill = new Border
+            {
+                Name = "FluentAccentPill",
+                Width = 3,
+                Height = 16,
+                CornerRadius = new CornerRadius(1.5),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+                Visibility = Visibility.Hidden
+            };
+            accentPill.SetResourceReference(Border.BackgroundProperty, "AccentBlue");
+            Grid.SetColumn(accentPill, 0);
+            rowGrid.Children.Add(accentPill);
+
             StackPanel row = new StackPanel { Orientation = Orientation.Horizontal };
             UIElement icon = CreateGlyph(loc.IconKey, 15, null, 1.65);
-            ((FrameworkElement)icon).Margin = new Thickness(0, 0, 10, 0);
+            ((FrameworkElement)icon).Margin = new Thickness(2, 0, 10, 0);
             ((FrameworkElement)icon).VerticalAlignment = VerticalAlignment.Center;
             row.Children.Add(icon);
 
@@ -3017,8 +3371,10 @@ namespace SwiftFinder
             };
             lbl.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
             row.Children.Add(lbl);
+            Grid.SetColumn(row, 1);
+            rowGrid.Children.Add(row);
 
-            Border wrap = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 5.5, 10, 5.5), Background = Brushes.Transparent, Child = row };
+            Border wrap = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(4, 5.5, 10, 5.5), Background = Brushes.Transparent, Child = rowGrid };
             btn.Content = wrap;
             btn.Template = CreateCleanBorderButtonTemplate(wrap.CornerRadius);
             btn.SetResourceReference(Button.ForegroundProperty, "TextSecondary");
@@ -3147,32 +3503,54 @@ namespace SwiftFinder
 
         private void HighlightActiveSidebarItem(string currentPath)
         {
+            ApplySingleSidebarHighlight(_thisPcSidebarBtn, currentPath);
             UpdateSidebarGroupHighlight(_sidebarFavoritesPanel, currentPath);
             UpdateSidebarGroupHighlight(_sidebarDevicesPanel, currentPath);
             UpdateSidebarGroupHighlight(_sidebarDrivesPanel, currentPath);
         }
 
+        private void ApplySingleSidebarHighlight(Button btn, string currentPath)
+        {
+            if (btn == null) return;
+            string tag = btn.Tag as string;
+            if (tag == null) return;
+            string normCurrent = (currentPath ?? "").TrimEnd('\\');
+            bool active = string.Equals(tag.TrimEnd('\\'), normCurrent, StringComparison.OrdinalIgnoreCase);
+
+            if (active)
+            {
+                btn.SetResourceReference(Button.BackgroundProperty, "BgSidebarActive");
+                btn.SetResourceReference(Button.ForegroundProperty, "AccentBlue");
+            }
+            else
+            {
+                btn.Background = Brushes.Transparent;
+                btn.SetResourceReference(Button.ForegroundProperty, "TextSecondary");
+            }
+
+            // Toggle Windows 11 3px Fluent left accent pill if present
+            Border wrap = btn.Content as Border;
+            if (wrap != null && wrap.Child is Grid)
+            {
+                Grid g = (Grid)wrap.Child;
+                if (g.Children.Count > 0 && g.Children[0] is Border)
+                {
+                    Border pill = (Border)g.Children[0];
+                    if (pill.Name == "FluentAccentPill")
+                    {
+                        pill.Visibility = active ? Visibility.Visible : Visibility.Hidden;
+                    }
+                }
+            }
+        }
+
         private void UpdateSidebarGroupHighlight(StackPanel panel, string currentPath)
         {
             if (panel == null) return;
-            string normCurrent = (currentPath ?? "").TrimEnd('\\');
             foreach (UIElement el in panel.Children)
             {
                 Button btn = el as Button;
-                if (btn == null) continue;
-                string tag = btn.Tag as string;
-                if (tag == null) continue;
-                bool active = string.Equals(tag.TrimEnd('\\'), normCurrent, StringComparison.OrdinalIgnoreCase);
-                if (active)
-                {
-                    btn.SetResourceReference(Button.BackgroundProperty, "BgSidebarActive");
-                    btn.SetResourceReference(Button.ForegroundProperty, "AccentBlue");
-                }
-                else
-                {
-                    btn.Background = Brushes.Transparent;
-                    btn.SetResourceReference(Button.ForegroundProperty, "TextSecondary");
-                }
+                if (btn != null) ApplySingleSidebarHighlight(btn, currentPath);
             }
         }
 
@@ -3907,6 +4285,12 @@ namespace SwiftFinder
 
         private void UpdateStatusBarSelection()
         {
+            UpdateCommandBarStates();
+            if (_activeTab != null && _activeTab.CurrentPath == THIS_PC_PATH)
+            {
+                _statusLeftText.Text = "내 PC · 드라이브 및 연결된 기기";
+                return;
+            }
             List<FileItem> sel = GetSelectedItems();
             if (sel.Count == 0)
             {
