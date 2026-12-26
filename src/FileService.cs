@@ -793,6 +793,35 @@ namespace SwiftFinder
             return lnkPath;
         }
 
+        public static string ResolveShortcutTargetFolder(string lnkPath)
+        {
+            if (string.IsNullOrEmpty(lnkPath) || !lnkPath.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return null;
+            try
+            {
+                Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+                object shell = Activator.CreateInstance(shellType);
+                object shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnkPath });
+                Type scType = shortcut.GetType();
+                string target = Convert.ToString(scType.InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, shortcut, null)) ?? "";
+                string args = Convert.ToString(scType.InvokeMember("Arguments", System.Reflection.BindingFlags.GetProperty, null, shortcut, null)) ?? "";
+
+                if (!string.IsNullOrEmpty(target) && Directory.Exists(target))
+                {
+                    return target;
+                }
+                if (!string.IsNullOrEmpty(target) && target.EndsWith("SwiftFinder.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    string argPath = args.Trim().Trim('"');
+                    if (!string.IsNullOrEmpty(argPath))
+                    {
+                        return argPath;
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
         private static string GetSettingsPath()
         {
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SwiftFinder");

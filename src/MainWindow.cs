@@ -126,6 +126,8 @@ namespace SwiftFinder
         private ItemsPanelTemplate _listPanelTemplate;
         private ItemsPanelTemplate _gridPanelTemplate;
 
+        private string _missingCliPathWarning;
+
         public MainWindow(string initialPath)
         {
             _settings = FileService.LoadSettings();
@@ -178,6 +180,11 @@ namespace SwiftFinder
             this.Loaded += delegate
             {
                 LightningIndexService.EnsureStarted();
+                if (!string.IsNullOrEmpty(_missingCliPathWarning))
+                {
+                    ShowToast("바로가기 대상 폴더를 찾을 수 없어요: " + _missingCliPathWarning);
+                    _missingCliPathWarning = null;
+                }
             };
             this.StateChanged += OnWindowStateChanged;
             this.Closing += OnWindowClosing;
@@ -199,13 +206,20 @@ namespace SwiftFinder
         private string ResolveInitialPath(string cliPath)
         {
             string chosen = null;
-            if (!string.IsNullOrEmpty(cliPath) && Directory.Exists(cliPath)) chosen = cliPath;
-            else if (!string.IsNullOrEmpty(_settings.LastPath) && Directory.Exists(_settings.LastPath)) chosen = _settings.LastPath;
-            else
+            if (!string.IsNullOrEmpty(cliPath))
             {
-                string desktop = NativeWin32.GetKnownFolderPath(NativeWin32.FOLDERID_Desktop);
-                if (!string.IsNullOrEmpty(desktop) && Directory.Exists(desktop)) chosen = desktop;
-                else chosen = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                if (Directory.Exists(cliPath)) chosen = cliPath;
+                else _missingCliPathWarning = cliPath;
+            }
+            if (chosen == null)
+            {
+                if (!string.IsNullOrEmpty(_settings.LastPath) && Directory.Exists(_settings.LastPath)) chosen = _settings.LastPath;
+                else
+                {
+                    string desktop = NativeWin32.GetKnownFolderPath(NativeWin32.FOLDERID_Desktop);
+                    if (!string.IsNullOrEmpty(desktop) && Directory.Exists(desktop)) chosen = desktop;
+                    else chosen = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                }
             }
             if (!string.IsNullOrEmpty(chosen) && chosen.Length >= 2 && chosen[1] == ':')
             {
@@ -3189,6 +3203,19 @@ namespace SwiftFinder
                 string localCopy = await PortableDeviceService.CopySingleMtpFileToTempAsync(_activeTab.CurrentPath, item.Name);
                 if (!string.IsNullOrEmpty(localCopy)) LaunchFile(localCopy);
                 else ShowToast("기기에서 파일을 불러올 수 없어요");
+            }
+            else if (string.Equals(item.Extension, ".lnk", StringComparison.OrdinalIgnoreCase))
+            {
+                string targetFolder = FileService.ResolveShortcutTargetFolder(item.FullPath);
+                if (!string.IsNullOrEmpty(targetFolder))
+                {
+                    if (Directory.Exists(targetFolder)) NavigateTo(targetFolder);
+                    else ShowToast("바로가기 대상 폴더를 찾을 수 없어요: " + targetFolder);
+                }
+                else
+                {
+                    LaunchFile(item.FullPath);
+                }
             }
             else
             {

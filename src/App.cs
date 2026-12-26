@@ -22,8 +22,8 @@ namespace SwiftFinder
                 {
                     candidate = string.Join(" ", args).Trim('"');
                 }
-                if (Directory.Exists(candidate)) initialPath = candidate;
-                else if (File.Exists(candidate)) initialPath = Path.GetDirectoryName(candidate);
+                if (File.Exists(candidate)) initialPath = Path.GetDirectoryName(candidate);
+                else initialPath = candidate;
             }
 
             MainWindow win = new MainWindow(initialPath);
